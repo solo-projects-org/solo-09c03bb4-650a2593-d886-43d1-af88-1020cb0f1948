@@ -87,6 +87,34 @@ th, td { text-align: left; padding: 0.55rem 0.6rem; border-bottom: 1px solid var
   touch-action: none;
   line-height: normal;
 }
+.stale-banner {
+  position: absolute;
+  left: 0.5rem;
+  right: 0.5rem;
+  top: 0.5rem;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem;
+  padding: 0.5rem 0.7rem;
+  background: #fef3c7;
+  border: 1px solid #f59e0b;
+  border-radius: 6px;
+  font-size: 0.85rem;
+  line-height: 1.4;
+  color: #92400e;
+}
+.stale-banner button { background: #b45309; padding: 0.3rem 0.7rem; font-size: 0.82rem; }
+.kind-badge {
+  margin-left: 0.35rem;
+  padding: 0.1rem 0.4rem;
+  border-radius: 4px;
+  font-size: 0.75rem;
+  background: #eef2ff;
+  color: var(--accent);
+}
+.kind-badge.supplement { background: #fef3c7; color: #92400e; }
 .box { position: absolute; pointer-events: none; }
 .word-box { outline: 1px dashed #2563eb55; background: #2563eb14; }
 .word-box.covered { outline-color: var(--covered); background: #7c3aed22; }
@@ -121,3 +149,9 @@ th, td { text-align: left; padding: 0.55rem 0.6rem; border-bottom: 1px solid var
 .job-row.running, .job-row.pending { border-left-color: var(--accent); }
 .job-row.error { border-left-color: var(--manual); }
 .job-error { color: var(--manual); margin: 0.3rem 0; word-break: break-all; }
+
+#supplement-form label { margin: 0.6rem 0; font-size: 0.85rem; }
+#supplement-form input[type=file] { width: 100%; }
+#supplement-form .hint { margin: 0.4rem 0 0; }
+#supplement-btn { width: 100%; }
+#supplement-btn:disabled { background: #9ca3af; cursor: default; }

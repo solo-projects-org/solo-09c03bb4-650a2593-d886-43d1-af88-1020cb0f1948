@@ -89,6 +89,47 @@ def test_valid_upload_builds_pages_with_ids(tmp_path):
     assert os.path.exists(pages[1].image_path)
 
 
+def test_order_csv_header_and_headerless():
+    from app.parsing import parse_order_csv
+
+    rows = parse_order_csv(csv_stream("source,page\nsupplement,1\nold,2\nold,1\n"))
+    assert rows == [("supplement", 1), ("old", 2), ("old", 1)]
+    assert parse_order_csv(csv_stream("old,1\nsupplement,1\n")) == [
+        ("old", 1),
+        ("supplement", 1),
+    ]
+
+
+def test_order_csv_rejects_duplicate_and_unknown():
+    from app.parsing import parse_order_csv
+
+    for body, needle in [
+        ("old,1\nold,1\n", "duplicate"),
+        ("bogus,1\n", "unknown source"),
+        ("old,0\n", ">= 1"),
+        ("old\n", "exactly 2 columns"),
+    ]:
+        try:
+            parse_order_csv(csv_stream(body))
+        except UploadError as exc:
+            assert needle in str(exc), (body, str(exc))
+        else:
+            raise AssertionError(f"expected UploadError for {body!r}")
+
+
+def test_supplement_staging_rejects_out_of_bounds_word():
+    from app.parsing import stage_supplement_pages
+
+    images = [("supplement_1.png", png_blob(50, 50))]
+    csv = csv_stream("page,word,x0,y0,x1,y1\n1,bad,10,10,60,20\n")
+    try:
+        stage_supplement_pages(images, csv)
+    except UploadError as exc:
+        assert "outside" in str(exc)
+    else:
+        raise AssertionError("expected UploadError")
+
+
 if __name__ == "__main__":
     import inspect
     import tempfile

@@ -8,12 +8,19 @@ closure rule is visible immediately:
   both whole words must be covered (and covering those can chain onward).
 * page 2 contains another paragraph with adjacent boxes.
 
+It also bundles two supplementary pages (``supplement_1.png`` /
+``supplement_2.png``) with ``supplement_ocr.csv`` and an ``order.csv`` that
+interleaves them after each original page, so the supplement/reorder flow can
+be tried end to end.
+
 Run (from the repository root)::
 
     python scripts/generate_sample.py
 
-Outputs are written to ``sample/``: ``page_1.png``, ``page_2.png`` and
-``ocr.csv``. All CSV coordinates are exact rendered glyph boxes.
+Outputs are written to ``sample/``: ``page_1.png``, ``page_2.png``,
+``ocr.csv``, ``supplement_1.png``, ``supplement_2.png``,
+``supplement_ocr.csv`` and ``order.csv``. All CSV coordinates are exact
+rendered glyph boxes.
 """
 
 from __future__ import annotations
@@ -66,6 +73,29 @@ TIGHT_PAIRS = {
     1: {("CLASSIFIED", "INTERNAL"), ("INTERNAL", "EYES")},
 }
 
+# Supplementary pages (their own numbering starts at 1). They use the same
+# PNG + OCR CSV format as the originals.
+SUPPLEMENT_PAGES = {
+    1: [
+        "SUPPLEMENT A",
+        "Missing delivery receipt inserted",
+        "after the memorandum cover sheet.",
+    ],
+    2: [
+        "SUPPLEMENT B",
+        "Continuation of the operating notes",
+        "filed out of order in the original scan.",
+    ],
+}
+
+# Default order: each original page followed by its supplement.
+SAMPLE_ORDER = [
+    ("old", 1),
+    ("supplement", 1),
+    ("old", 2),
+    ("supplement", 2),
+]
+
 
 def load_font():
     for path in [FONT_PATH] + FONT_FALLBACKS:
@@ -74,7 +104,9 @@ def load_font():
     return ImageFont.load_default()
 
 
-def render_page(page_no: int, lines, out_dir: str):
+def render_page(
+    page_no: int, lines, out_dir: str, stem: str = "page", tight: bool = True
+):
     image = Image.new("RGB", (WIDTH, HEIGHT), "white")
     draw = ImageDraw.Draw(image)
     font = load_font()
@@ -87,16 +119,16 @@ def render_page(page_no: int, lines, out_dir: str):
             continue
         words = line.split()
         x = MARGIN_X
-        tight = TIGHT_PAIRS.get(page_no, set())
+        tight_pairs = TIGHT_PAIRS.get(page_no, set()) if tight else set()
         for idx, word in enumerate(words):
             if idx > 0:
-                gap = 4 if (words[idx - 1], word) in tight else 14
+                gap = 4 if (words[idx - 1], word) in tight_pairs else 14
                 x += gap
             bbox = draw.textbbox((x, y), word, font=font)
             # Expand the ink bbox slightly to emulate OCR word boxes that
             # include inter-word padding -- this is what makes the gap box
             # overlap BOTH neighbors in the sample.
-            pad_x = 3 if any(word in pair for pair in tight) else 1
+            pad_x = 3 if any(word in pair for pair in tight_pairs) else 1
             x0 = max(0, bbox[0] - pad_x)
             y0 = bbox[1] - 1
             x1 = min(WIDTH, bbox[2] + pad_x)
@@ -106,9 +138,16 @@ def render_page(page_no: int, lines, out_dir: str):
             x = bbox[2]
         y += FONT_SIZE + LINE_GAP
 
-    path = os.path.join(out_dir, f"page_{page_no}.png")
+    path = os.path.join(out_dir, f"{stem}_{page_no}.png")
     image.save(path, format="PNG")
     return rows
+
+
+def _write_ocr_csv(path: str, rows) -> None:
+    with open(path, "w", newline="", encoding="utf-8") as fh:
+        writer = csv.writer(fh)
+        writer.writerow(["page", "word", "x0", "y0", "x1", "y1"])
+        writer.writerows(rows)
 
 
 def main(out_dir: str) -> None:
@@ -116,12 +155,28 @@ def main(out_dir: str) -> None:
     all_rows = []
     for page_no in sorted(PAGES):
         all_rows.extend(render_page(page_no, PAGES[page_no], out_dir))
-    csv_path = os.path.join(out_dir, "ocr.csv")
-    with open(csv_path, "w", newline="", encoding="utf-8") as fh:
+    _write_ocr_csv(os.path.join(out_dir, "ocr.csv"), all_rows)
+
+    supplement_rows = []
+    for page_no in sorted(SUPPLEMENT_PAGES):
+        supplement_rows.extend(
+            render_page(
+                page_no, SUPPLEMENT_PAGES[page_no], out_dir,
+                stem="supplement", tight=False,
+            )
+        )
+    _write_ocr_csv(os.path.join(out_dir, "supplement_ocr.csv"), supplement_rows)
+
+    with open(os.path.join(out_dir, "order.csv"), "w", newline="", encoding="utf-8") as fh:
         writer = csv.writer(fh)
-        writer.writerow(["page", "word", "x0", "y0", "x1", "y1"])
-        writer.writerows(all_rows)
-    print(f"wrote {len(all_rows)} OCR rows and {len(PAGES)} page images to {out_dir}")
+        writer.writerow(["source", "page"])
+        writer.writerows(SAMPLE_ORDER)
+
+    print(
+        f"wrote {len(all_rows)} OCR rows, {len(PAGES)} page images, "
+        f"{len(supplement_rows)} supplement rows, {len(SUPPLEMENT_PAGES)} "
+        f"supplement images and an order CSV to {out_dir}"
+    )
 
 
 if __name__ == "__main__":

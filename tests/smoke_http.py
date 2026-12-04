@@ -124,6 +124,103 @@ def main():
     assert len(jobs) == 2 and all(j["status"] == "done" for j in jobs)
     assert http.get(f"{BASE}/documents/{doc_id}").status_code == 200
     print("6. job list + editor page OK")
+
+    # --- supplement / reorder over real HTTP ------------------------------
+    doc = http.get(f"{BASE}/api/documents/{doc_id}").json()
+    page1 = http.get(f"{BASE}/api/documents/{doc_id}/pages/1").json()
+    # Leave a marker on page 1 before the swap so its survival is visible.
+    r = http.post(
+        f"{BASE}/api/documents/{doc_id}/pages/1/rects",
+        json={"x0": 348, "y0": 135, "x1": 358, "y1": 145,
+              "page_id": page1["page_id"], "volume_revision": doc["volume_revision"]},
+    )
+    assert r.status_code == 200, r.text
+    assert r.json()["covered_word_ids"] == ["p1-w0006", "p1-w0007", "p1-w0008"]
+
+    # A pre-swap export must keep the old 2-page order/content.
+    pre_job = http.post(f"{BASE}/api/documents/{doc_id}/exports").json()
+
+    with open(os.path.join(SAMPLE, "supplement_1.png"), "rb") as s1, \
+         open(os.path.join(SAMPLE, "supplement_2.png"), "rb") as s2, \
+         open(os.path.join(SAMPLE, "supplement_ocr.csv"), "rb") as sc, \
+         open(os.path.join(SAMPLE, "order.csv"), "rb") as oc:
+        r = http.post(
+            f"{BASE}/api/documents/{doc_id}/volume",
+            data={"volume_revision": str(doc["volume_revision"])},
+            files=[
+                ("supplement_pages", ("supplement_1.png", s1, "image/png")),
+                ("supplement_pages", ("supplement_2.png", s2, "image/png")),
+                ("supplement_ocr_csv", ("supplement_ocr.csv", sc, "text/csv")),
+                ("order_csv", ("order.csv", oc, "text/csv")),
+            ],
+        )
+    assert r.status_code == 200, r.text
+    swapped = r.json()
+    assert swapped["page_numbers"] == [1, 2, 3, 4], swapped
+    assert swapped["supplement_count"] == 2
+    print("7. sample swap OK -> pages", swapped["page_numbers"])
+
+    after = http.get(f"{BASE}/api/documents/{doc_id}").json()
+    assert after["volume_revision"] == doc["volume_revision"] + 1
+    p1 = http.get(f"{BASE}/api/documents/{doc_id}/pages/1").json()
+    assert p1["kind"] == "old" and len(p1["manual_rects"]) == 1
+    p2 = http.get(f"{BASE}/api/documents/{doc_id}/pages/2").json()
+    assert p2["kind"] == "supplement"
+    assert p2["words"][0]["text"] == "SUPPLEMENT"
+    # The immutable image endpoint serves the same version the state names.
+    assert http.get(
+        f"{BASE}/api/documents/{doc_id}/page-images/{p2['page_id']}"
+    ).status_code == 200
+    print("8. swap kept marker on old page, supplements have their own OCR")
+
+    # Pre-swap export: 2 pages, page 1 line-2 words redacted.
+    pre = wait(http, doc_id, pre_job["id"])
+    assert pre["status"] == "done", pre
+    assert len(pre["snapshot_summary"]["pages"]) == 2
+    pre_pdf = http.get(f"{BASE}/api/documents/{doc_id}/jobs/{pre['id']}/download").content
+    pre_path = os.path.join(run_dir, "smoke_pre_swap.pdf")
+    with open(pre_path, "wb") as fh:
+        fh.write(pre_pdf)
+    pre_doc = pymupdf.open(pre_path)
+    assert pre_doc.page_count == 2, pre_doc.page_count
+    pre_doc.close()
+
+    # New export: 4 pages in the new order, supplement OCR searchable.
+    post_job = http.post(f"{BASE}/api/documents/{doc_id}/exports").json()
+    post = wait(http, doc_id, post_job["id"])
+    assert post["status"] == "done", post
+    post_pdf = http.get(f"{BASE}/api/documents/{doc_id}/jobs/{post['id']}/download").content
+    post_path = os.path.join(run_dir, "smoke_post_swap.pdf")
+    with open(post_path, "wb") as fh:
+        fh.write(post_pdf)
+    post_doc = pymupdf.open(post_path)
+    assert post_doc.page_count == 4, post_doc.page_count
+    text0 = " ".join(w[4] for w in post_doc[0].get_text("words"))
+    text1 = " ".join(w[4] for w in post_doc[1].get_text("words"))
+    # The word CLASSIFIED also occurs on a later page-1 line, so restrict the
+    # redaction check to the line-2 band the marker covers.
+    line2 = [
+        w[4] for w in post_doc[0].get_text("words")
+        if 128.5 <= w[1] <= 151.5 and w[4] in ("CLASSIFIED", "INTERNAL", "EYES")
+    ]
+    page1_pix = post_doc[0].get_pixmap(dpi=72)
+    post_doc.close()
+    assert "MEMORANDUM" in text0
+    assert line2 == []  # marker survived the swap -> line-2 words redacted
+    assert "SUPPLEMENT" in text1
+    assert page1_pix.pixel(352, 140) == (0, 0, 0)
+    print("9. pre-swap export kept 2 old pages; post-swap export has 4 pages",
+          "with supplement OCR and the surviving redaction")
+
+    # A stale tab that lost its page_id is refused with 409 (must reopen).
+    stale = http.post(
+        f"{BASE}/api/documents/{doc_id}/pages/1/rects",
+        json={"x0": 1, "y0": 1, "x1": 10, "y1": 10, "volume_revision": doc["volume_revision"]},
+    )
+    assert stale.status_code == 409, stale.text
+    assert "reopen" in stale.json()["error"]
+    print("10. stale tab without page_id -> 409, reopen required")
+
     print("ALL SMOKE CHECKS PASSED")
 
 

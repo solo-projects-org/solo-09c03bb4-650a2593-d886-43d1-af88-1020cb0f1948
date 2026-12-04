@@ -7,7 +7,8 @@
       <h1>{{ doc.title }}</h1>
       <div class="page-switch">
         <button id="prev-page" type="button">← 上一页</button>
-        <span>第 <b id="page-no">-</b> / <span id="page-total">{{ page_numbers|length }}</span> 页</span>
+        <span>第 <b id="page-no">-</b> / <span id="page-total">{{ page_numbers|length }}</span> 页
+          <span class="kind-badge" id="page-kind"></span></span>
         <button id="next-page" type="button">下一页 →</button>
       </div>
     </div>
@@ -21,6 +22,10 @@
     <div id="canvas-wrap" class="canvas-wrap">
       <img id="page-image" alt="页面图像" draggable="false">
       <div id="overlay" class="overlay"></div>
+      <div id="stale-banner" class="stale-banner" hidden>
+        <span id="stale-text">当前页的原图已在册序调整中变化或已失效。</span>
+        <button type="button" id="reload-page">重新加载本页</button>
+      </div>
     </div>
   </div>
 
@@ -28,6 +33,26 @@
     <h2>本页标记</h2>
     <p class="hint">手动框可删除；自动扩展的整词框随规则联动，删除后按剩余标记重算。</p>
     <div id="rect-list" class="rect-list"></div>
+
+    <h2>补页 / 换册</h2>
+    <p class="hint">
+      按纸本顺序把补扫件插回原册。上传补页 PNG 与补页 OCR CSV（现有格式），再交一份顺序 CSV：
+      每行 <code>来源,页号</code>，来源填 <code>old</code>（旧页）或 <code>supplement</code>（补页），
+      页号为该来源自己的页号。每张旧页和补页都须出现一次，新页号按行从 1 编起。
+    </p>
+    <form id="supplement-form" enctype="multipart/form-data">
+      <label>补页 PNG（可多选）
+        <input type="file" name="supplement_pages" accept="image/png" multiple required>
+      </label>
+      <label>补页 OCR CSV
+        <input type="file" name="supplement_ocr_csv" accept=".csv,text/csv" required>
+      </label>
+      <label>顺序 CSV
+        <input type="file" name="order_csv" accept=".csv,text/csv" required>
+      </label>
+      <button type="submit" id="supplement-btn">校验并换册</button>
+      <p class="hint" id="supplement-status"></p>
+    </form>
 
     <h2>导出 PDF</h2>
     <p class="hint">导出在后台进行，期间可继续编辑；每份 PDF 固定使用导出开始那一刻的标记快照。</p>
@@ -40,6 +65,8 @@
 <script>
 window.DOC_ID = {{ doc.id | tojson }};
 window.INITIAL_PAGES = {{ page_numbers | tojson }};
+window.VOLUME_REVISION = {{ volume_revision | tojson }};
+window.SUPPLEMENT_COUNT = {{ supplement_count | tojson }};
 </script>
 <script src="{{ url_for('static', filename='editor.js') }}"></script>
 {% endblock %}
