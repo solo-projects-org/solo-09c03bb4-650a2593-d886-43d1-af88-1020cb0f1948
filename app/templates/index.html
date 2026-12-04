@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="card">
+  <h1>上传新公文</h1>
+  <p class="hint">
+    选择按页编号命名的 PNG（如 <code>page_1.png</code>、<code>page_2.png</code>）以及一份 OCR CSV。
+    CSV 列：<code>page,word,x0,y0,x1,y1</code>（像素坐标，左上角原点；也支持带表头与
+    <code>x,y,width,height</code> 格式）。
+  </p>
+  <form method="post" action="{{ url_for('create_document') }}" enctype="multipart/form-data">
+    <label>文档名称（可选）
+      <input type="text" name="title" placeholder="例如：2026-12 月度公报">
+    </label>
+    <label>页图 PNG（可多选）
+      <input type="file" name="pages" accept="image/png" multiple required>
+    </label>
+    <label>OCR CSV
+      <input type="file" name="ocr_csv" accept=".csv,text/csv" required>
+    </label>
+    <button type="submit">上传并进入编辑</button>
+    <p class="form-error" id="form-error"></p>
+  </form>
+</section>
+
+<section class="card">
+  <h1>已有文档</h1>
+  {% if documents %}
+  <table>
+    <thead><tr><th>名称</th><th>页数</th><th>创建时间</th><th></th></tr></thead>
+    <tbody>
+    {% for d in documents %}
+      <tr>
+        <td>{{ d.title }}</td>
+        <td>{{ d.page_count }}</td>
+        <td>{{ d.created_at | int | datetime_filter }}</td>
+        <td><a class="button" href="{{ url_for('editor', doc_id=d.id) }}">打开</a></td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <p class="hint">还没有文档。仓库 <code>sample/</code> 目录提供了字框重叠的样例数据。</p>
+  {% endif %}
+</section>
+{% endblock %}
+{% block scripts %}
+<script>
+const params = new URLSearchParams(window.location.search);
+const err = params.get("error");
+if (err) document.getElementById("form-error").textContent = err;
+</script>
+{% endblock %}

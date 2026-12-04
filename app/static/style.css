@@ -1,0 +1,123 @@
+:root {
+  --bg: #f4f5f7;
+  --card: #ffffff;
+  --border: #d7dae0;
+  --ink: #1f2733;
+  --muted: #6b7280;
+  --accent: #1d4ed8;
+  --manual: #dc2626;
+  --auto: #d97706;
+  --covered: #7c3aed;
+}
+
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  font-family: "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+  background: var(--bg);
+  color: var(--ink);
+}
+header {
+  display: flex;
+  align-items: baseline;
+  gap: 1rem;
+  padding: 0.9rem 1.5rem;
+  background: #111827;
+  color: #fff;
+}
+header .brand { color: #fff; text-decoration: none; font-weight: 700; font-size: 1.1rem; }
+header .tagline { color: #9ca3af; font-size: 0.85rem; }
+main { max-width: 1400px; margin: 1.5rem auto; padding: 0 1.2rem; }
+footer { text-align: center; color: var(--muted); font-size: 0.8rem; padding: 2rem; }
+
+.card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 1.2rem 1.4rem;
+  margin-bottom: 1.2rem;
+}
+h1 { font-size: 1.25rem; margin: 0 0 0.8rem; }
+h2 { font-size: 1.05rem; margin: 1.2rem 0 0.5rem; }
+h3 { font-size: 0.9rem; margin: 0.8rem 0 0.4rem; color: var(--muted); }
+.hint { color: var(--muted); font-size: 0.85rem; }
+code { background: #eef2ff; padding: 0.1rem 0.35rem; border-radius: 4px; font-size: 0.85em; }
+
+form label { display: block; margin: 0.9rem 0; font-weight: 600; }
+form input[type=text], form input[type=file] { display: block; margin-top: 0.35rem; }
+button, .button {
+  background: var(--accent);
+  color: #fff;
+  border: none;
+  border-radius: 6px;
+  padding: 0.5rem 1rem;
+  font-size: 0.92rem;
+  cursor: pointer;
+  text-decoration: none;
+  display: inline-block;
+}
+button:disabled { background: #9ca3af; cursor: default; }
+.button.small { padding: 0.25rem 0.6rem; font-size: 0.82rem; }
+.form-error { color: var(--manual); font-weight: 600; }
+table { width: 100%; border-collapse: collapse; }
+th, td { text-align: left; padding: 0.55rem 0.6rem; border-bottom: 1px solid var(--border); font-size: 0.92rem; }
+
+/* editor layout */
+.editor-layout { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 1.2rem; }
+.editor-main { margin-bottom: 0; }
+.editor-head { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.6rem; }
+.page-switch { display: flex; align-items: center; gap: 0.6rem; }
+.page-switch button { padding: 0.35rem 0.7rem; }
+.toolbar { display: flex; gap: 1.2rem; align-items: center; flex-wrap: wrap; margin: 0.6rem 0; }
+.check { font-size: 0.9rem; display: flex; gap: 0.35rem; align-items: center; }
+
+.canvas-wrap {
+  position: relative;
+  display: inline-block;
+  max-width: 100%;
+  line-height: 0;
+  border: 1px solid var(--border);
+  background: #e5e7eb;
+}
+#page-image { display: block; max-width: 100%; height: auto; user-select: none; }
+.overlay {
+  position: absolute;
+  inset: 0;
+  cursor: crosshair;
+  touch-action: none;
+  line-height: normal;
+}
+.box { position: absolute; pointer-events: none; }
+.word-box { outline: 1px dashed #2563eb55; background: #2563eb14; }
+.word-box.covered { outline-color: var(--covered); background: #7c3aed22; }
+.box.manual { border: 2px solid var(--manual); background: #dc262633; }
+.box.auto { border: 2px dashed var(--auto); background: #d977062e; }
+.box.solid { background: #000; border-color: #000; }
+.box.draft { border: 2px solid #16a34a; background: #16a34a26; }
+
+.rect-list .rect-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.35rem 0.4rem;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  margin-bottom: 0.35rem;
+  font-size: 0.82rem;
+}
+.rect-row.word { border-style: dashed; color: var(--covered); }
+.rect-row button { background: var(--manual); padding: 0.25rem 0.6rem; font-size: 0.8rem; }
+
+.job-list .job-row {
+  border: 1px solid var(--border);
+  border-left: 4px solid var(--muted);
+  border-radius: 6px;
+  padding: 0.5rem 0.6rem;
+  margin-bottom: 0.5rem;
+  font-size: 0.85rem;
+}
+.job-row.done { border-left-color: #16a34a; }
+.job-row.running, .job-row.pending { border-left-color: var(--accent); }
+.job-row.error { border-left-color: var(--manual); }
+.job-error { color: var(--manual); margin: 0.3rem 0; word-break: break-all; }

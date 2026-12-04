@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% block title %}编辑 · {{ doc.title }}{% endblock %}
+{% block content %}
+<section class="editor-layout">
+  <div class="editor-main card">
+    <div class="editor-head">
+      <h1>{{ doc.title }}</h1>
+      <div class="page-switch">
+        <button id="prev-page" type="button">← 上一页</button>
+        <span>第 <b id="page-no">-</b> / <span id="page-total">{{ page_numbers|length }}</span> 页</span>
+        <button id="next-page" type="button">下一页 →</button>
+      </div>
+    </div>
+
+    <div class="toolbar">
+      <label class="check"><input type="checkbox" id="preview-solid"> 预览实际遮盖范围（涂黑效果）</label>
+      <label class="check"><input type="checkbox" id="show-words" checked> 显示 OCR 字框</label>
+      <span class="hint" id="mode-hint">在页图上按住鼠标拖拽即可画遮盖框</span>
+    </div>
+
+    <div id="canvas-wrap" class="canvas-wrap">
+      <img id="page-image" alt="页面图像" draggable="false">
+      <div id="overlay" class="overlay"></div>
+    </div>
+  </div>
+
+  <aside class="editor-side card">
+    <h2>本页标记</h2>
+    <p class="hint">手动框可删除；自动扩展的整词框随规则联动，删除后按剩余标记重算。</p>
+    <div id="rect-list" class="rect-list"></div>
+
+    <h2>导出 PDF</h2>
+    <p class="hint">导出在后台进行，期间可继续编辑；每份 PDF 固定使用导出开始那一刻的标记快照。</p>
+    <button id="export-btn" type="button">开始导出可检索 PDF</button>
+    <div id="job-list" class="job-list"></div>
+  </aside>
+</section>
+{% endblock %}
+{% block scripts %}
+<script>
+window.DOC_ID = {{ doc.id | tojson }};
+window.INITIAL_PAGES = {{ page_numbers | tojson }};
+</script>
+<script src="{{ url_for('static', filename='editor.js') }}"></script>
+{% endblock %}
